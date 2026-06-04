@@ -1,0 +1,10 @@
+# =============================================================================
+# LingBo — Kubernetes namespace
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lingbo
+  labels:
+    name: lingbo
+    app.kubernetes.io/part-of: lingbo

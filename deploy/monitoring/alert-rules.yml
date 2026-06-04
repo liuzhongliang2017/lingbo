@@ -1,0 +1,232 @@
+# =============================================================================
+# LingBo — Prometheus alert rules
+# =============================================================================
+# Severity: critical (page), warning (ticket), info (log only)
+# =============================================================================
+
+groups:
+  # ---------------------------------------------------------------------------
+  # API / Backend
+  # ---------------------------------------------------------------------------
+  - name: api
+    interval: 30s
+    rules:
+      - alert: BackendDown
+        expr: up{job="backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: "Backend instance down"
+          description: "Backend target {{ $labels.instance }} is down for > 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="backend",status=~"5.."}[5m]))
+            /
+          sum(rate(http_requests_total{job="backend"}[5m]))
+            > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: "API 5xx error rate > 5%"
+          description: "{{ $value | humanizePercentage }} of requests are 5xx."
+
+      - alert: SlowP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="backend"}[5m])) by (le)
+          ) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          service: backend
+        annotations:
+          summary: "API p95 latency > 1.5s"
+          description: "p95 latency is {{ $value }}s for the last 10m."
+
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+  - name: database
+    interval: 30s
+    rules:
+      - alert: PostgresDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgres
+        annotations:
+          summary: "Postgres exporter down"
+
+      - alert: PostgresTooManyConnections
+        expr: pg_stat_activity_count > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+        annotations:
+          summary: "Postgres active connections > 80"
+          description: "{{ $value }} active connections."
+
+      - alert: PostgresReplicationLag
+        expr: pg_replication_lag_seconds > 30
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+        annotations:
+          summary: "Postgres replication lag > 30s"
+
+      - alert: PostgresLongRunningTransaction
+        expr: pg_stat_activity_max_tx_duration > 300
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+        annotations:
+          summary: "Long-running transaction > 5 min"
+
+  # ---------------------------------------------------------------------------
+  # Redis
+  # ---------------------------------------------------------------------------
+  - name: cache
+    interval: 30s
+    rules:
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+
+      - alert: RedisMemoryHigh
+        expr: |
+          (redis_memory_used_bytes / redis_memory_max_bytes) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis memory usage > 80%"
+
+      - alert: RedisEvictions
+        expr: increase(redis_evicted_keys_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis is evicting keys (maxmemory too low?)"
+
+  # ---------------------------------------------------------------------------
+  # Celery
+  # ---------------------------------------------------------------------------
+  - name: celery
+    interval: 30s
+    rules:
+      - alert: CeleryNoWorkers
+        expr: celery_workers < 1
+        for: 2m
+        labels:
+          severity: critical
+          service: celery
+        annotations:
+          summary: "No Celery workers online"
+
+      - alert: CeleryQueueBacklog
+        expr: celery_queue_length > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: celery
+        annotations:
+          summary: "Celery queue backlog > 1000 tasks"
+          description: "Queue {{ $labels.queue }} has {{ $value }} pending tasks."
+
+      - alert: CeleryTaskFailureRate
+        expr: |
+          rate(celery_task_failed_total[5m])
+            /
+          rate(celery_task_succeeded_total[5m] + celery_task_failed_total[5m])
+            > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: celery
+        annotations:
+          summary: "Celery task failure rate > 10%"
+
+  # ---------------------------------------------------------------------------
+  # Nginx
+  # ---------------------------------------------------------------------------
+  - name: nginx
+    interval: 30s
+    rules:
+      - alert: NginxHighErrorRate
+        expr: |
+          sum(rate(nginx_http_requests_total{status=~"5.."}[5m]))
+            /
+          sum(rate(nginx_http_requests_total[5m]))
+            > 0.02
+        for: 5m
+        labels:
+          severity: warning
+          service: nginx
+        annotations:
+          summary: "Nginx 5xx rate > 2%"
+
+  # ---------------------------------------------------------------------------
+  # Host
+  # ---------------------------------------------------------------------------
+  - name: host
+    interval: 30s
+    rules:
+      - alert: HighCpuLoad
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU load > 85% on {{ $labels.instance }}"
+
+      - alert: HostMemoryHigh
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory usage > 90% on {{ $labels.instance }}"
+
+      - alert: HostDiskHigh
+        expr: |
+          100 - ((node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} * 100) / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) > 85
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk usage > 85% on {{ $labels.instance }} {{ $labels.mountpoint }}"
+
+      - alert: HostDiskWillFillIn4Hours
+        expr: |
+          predict_linear(node_filesystem_filesystem_free_bytes{fstype!~"tmpfs|overlay"}[6h], 4 * 3600) < 0
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk on {{ $labels.instance }} will fill in < 4h"
+
+      - alert: HostUnreachable
+        expr: up{job="node"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host {{ $labels.instance }} is unreachable"

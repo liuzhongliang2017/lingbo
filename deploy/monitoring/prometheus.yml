@@ -1,0 +1,106 @@
+# =============================================================================
+# LingBo — Prometheus config
+# =============================================================================
+# Scrapes:
+#   - Prometheus itself
+#   - Backend (FastAPI) — /metrics
+#   - Celery worker — via celery-exporter
+#   - Postgres — via postgres_exporter
+#   - Redis   — via redis_exporter
+#   - Nginx   — via nginx-prometheus-exporter
+#   - Node    — via node_exporter
+# =============================================================================
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: lingbo-prod
+    env: production
+
+# Load alert rules + recording rules
+rule_files:
+  - "/etc/prometheus/alert-rules.yml"
+  - "/etc/prometheus/recording-rules.yml"
+
+# Alertmanager
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  # -----------------------------------------------------------------------
+  # Prometheus
+  # -----------------------------------------------------------------------
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          component: prometheus
+
+  # -----------------------------------------------------------------------
+  # Backend (FastAPI exposes /metrics)
+  # -----------------------------------------------------------------------
+  - job_name: backend
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - backend:8000
+        labels:
+          component: api
+          service: backend
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label:  instance
+        replacement:   backend
+
+  # -----------------------------------------------------------------------
+  # Celery worker (celery-exporter)
+  # -----------------------------------------------------------------------
+  - job_name: celery-worker
+    static_configs:
+      - targets: ["celery-exporter:9801"]
+        labels:
+          component: celery
+          service: celery-worker
+
+  # -----------------------------------------------------------------------
+  # PostgreSQL
+  # -----------------------------------------------------------------------
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+        labels:
+          component: database
+          service: postgres
+
+  # -----------------------------------------------------------------------
+  # Redis
+  # -----------------------------------------------------------------------
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+        labels:
+          component: cache
+          service: redis
+
+  # -----------------------------------------------------------------------
+  # Nginx
+  # -----------------------------------------------------------------------
+  - job_name: nginx
+    static_configs:
+      - targets: ["nginx-exporter:9113"]
+        labels:
+          component: proxy
+          service: nginx
+
+  # -----------------------------------------------------------------------
+  # Node / Host
+  # -----------------------------------------------------------------------
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          component: host

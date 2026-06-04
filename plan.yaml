@@ -1,0 +1,919 @@
+version: 1
+plan:
+  name: '灵播 MVP 代码仓库脚手架（前端 + 后端 + DevOps + 文档）'
+  max_concurrency: 4
+  max_consecutive_failures: 2
+  max_cycles: 3
+  auto_reject_retries: 1
+
+tasks:
+  # ============== Task 1: Frontend Scaffold ==============
+  - id: frontend
+    title: '灵播前端脚手架（Next.js + Ant Design Pro）'
+    assigned_to: General
+    prompt: |
+      # 你的角色
+      你是「灵播」MVP 的前端架构师，专精 Next.js + TypeScript + Ant Design Pro。
+
+      # 项目背景
+      灵播是 AI 内容运营智能体（B 端 SaaS）。MVP 阶段只做 B 站智能发布助手。
+      完整产品文档在 `/workspace/lingbo/01-prd.md` 和 `/workspace/lingbo/02-architecture.md`。
+      UI 原型在 `/workspace/lingbo/03-ui/`，可以直接参考 07-publish.html 的设计。
+
+      # 你的任务
+      在 `/workspace/lingbo/mvp/frontend/` 下创建完整的 Next.js 14 + TypeScript + Ant Design Pro 前端工程脚手架。
+
+      # 技术栈（严格遵守）
+      - Next.js 14 (App Router)
+      - TypeScript
+      - Ant Design 5 + @ant-design/pro-components
+      - Tailwind CSS（用于自定义样式）
+      - Zustand（状态管理）
+      - React Query / SWR（数据请求）
+      - Axios（HTTP 客户端）
+      - Day.js（日期处理）
+      - Recharts 或 Chart.js（数据图表）
+
+      # 必须创建的文件结构
+      ```
+      frontend/
+      ├── package.json
+      ├── tsconfig.json
+      ├── next.config.mjs
+      ├── tailwind.config.ts
+      ├── postcss.config.mjs
+      ├── .env.example
+      ├── .eslintrc.json
+      ├── .prettierrc
+      ├── README.md
+      ├── src/
+      │   ├── app/
+      │   │   ├── layout.tsx                    # 根布局
+      │   │   ├── page.tsx                       # 首页（重定向到 /dashboard）
+      │   │   ├── (auth)/
+      │   │   │   ├── login/page.tsx             # 登录页
+      │   │   │   └── register/page.tsx          # 注册页
+      │   │   ├── (dashboard)/
+      │   │   │   ├── layout.tsx                 # 主布局（侧边栏 + 顶部）
+      │   │   │   ├── dashboard/page.tsx         # 工作台
+      │   │   │   ├── hotspot/page.tsx           # 热点雷达（简化版）
+      │   │   │   ├── script/page.tsx            # AI 脚本工厂（简化版）
+      │   │   │   ├── video/page.tsx             # 视频生成（简化版）
+      │   │   │   ├── accounts/page.tsx          # 账号管理
+      │   │   │   ├── publish/page.tsx           # ⭐ 智能发布助手（核心）
+      │   │   │   ├── analytics/page.tsx         # 数据看板
+      │   │   │   ├── settings/page.tsx          # 设置
+      │   │   │   └── billing/page.tsx           # 计费
+      │   ├── components/
+      │   │   ├── layout/
+      │   │   │   ├── Sidebar.tsx
+      │   │   │   ├── Header.tsx
+      │   │   │   └── Breadcrumb.tsx
+      │   │   ├── publish/
+      │   │   │   ├── VideoUploader.tsx
+      │   │   │   ├── PlatformSelector.tsx       # 多平台账号选择
+      │   │   │   ├── ContentEditor.tsx          # 标题/文案/话题编辑
+      │   │   │   ├── SchedulePicker.tsx
+      │   │   │   ├── PublishStatusBadge.tsx
+      │   │   │   └── PublishConfirmModal.tsx    # 关键：发布前确认
+      │   │   └── common/
+      │   │       ├── Logo.tsx
+      │   │       └── LoadingState.tsx
+      │   ├── lib/
+      │   │   ├── api.ts                         # Axios 实例 + 拦截器
+      │   │   ├── auth.ts                        # 登录/登出/Token 管理
+      │   │   ├── bilibili.ts                    # B 站相关 API 调用
+      │   │   └── utils.ts
+      │   ├── stores/
+      │   │   ├── authStore.ts                   # Zustand auth state
+      │   │   └── accountStore.ts                # 账号列表
+      │   ├── types/
+      │   │   ├── user.ts
+      │   │   ├── account.ts                     # 平台账号类型
+      │   │   ├── publish.ts                     # 发布任务类型
+      │   │   └── api.ts
+      │   └── styles/
+      │       ├── globals.css
+      │       └── theme.ts                       # Ant Design 主题配置
+      ```
+
+      # 07-publish 页面必须包含的组件
+      参照 `/workspace/lingbo/03-ui/07-publish.html` 实现：
+      - 视频预览区（左侧大块）
+      - 平台账号选择（B 站 P1，其他 P2）
+      - 标题/文案/话题编辑区
+      - 排期时间选择
+      - **「确认发布」大按钮**（强引导）
+      - 发布状态展示
+      - 失败重试
+
+      # package.json 关键依赖
+      ```json
+      {
+        "dependencies": {
+          "next": "^14.2.0",
+          "react": "^18.3.0",
+          "antd": "^5.20.0",
+          "@ant-design/pro-components": "^2.7.0",
+          "@ant-design/icons": "^5.4.0",
+          "zustand": "^4.5.0",
+          "axios": "^1.7.0",
+          "dayjs": "^1.11.0",
+          "recharts": "^2.12.0"
+        }
+      }
+      ```
+
+      # 设计规范（必须遵守）
+      - 主色：#1E40AF（深蓝） / #3B82F6（亮蓝）
+      - 强调色：#F97316（橙色，行动按钮）
+      - 背景：#F9FAFB（浅灰）
+      - 文字：#111827（深）/ #6B7280（次）
+      - 字体：PingFang SC / system-ui
+      - 圆角：6px（按钮）/ 8px（卡片）
+
+      # API 调用
+      - 基础 URL：`process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1'`
+      - Token 存 localStorage，axios 拦截器自动加 Authorization header
+      - 401 自动跳登录
+
+      # 完成标准
+      - `npm install` 能成功
+      - `npm run dev` 能启动（可能有些页面是占位，但登录页和发布页要可看）
+      - 所有 9 个页面路由可访问
+      - 登录页、发布页有实际内容（不是空壳）
+      - .env.example 列出所有需要的环境变量
+
+      # 注意
+      - 这是脚手架，不是完整实现。每个页面可以有简化版本
+      - 重点保证：能跑起来，结构清晰，TypeScript 类型完整
+      - 关键组件（视频上传、平台选择、确认发布）要有可工作的代码
+      - 不要写太多 TODO 注释，关键功能要能用
+    verified_by: Verifier
+    verify_prompt: |
+      独立验证 `/workspace/lingbo/mvp/frontend/`：
+
+      1. **package.json 完整性**：依赖齐全（next, react, antd, typescript, axios, zustand）
+      2. **tsconfig.json**：合理配置
+      3. **next.config.mjs**：可启动
+      4. **目录结构**：符合规格
+      5. **核心页面**：
+         - 登录页有实际表单
+         - 发布页有：视频上传 + 平台选择 + 内容编辑 + 排期 + 确认按钮
+         - 至少 9 个页面路由存在
+      6. **核心组件**：
+         - VideoUploader 存在
+         - PlatformSelector 存在
+         - PublishConfirmModal 存在
+         - Sidebar / Header 存在
+      7. **API 客户端**：lib/api.ts 有 axios 实例和拦截器
+      8. **状态管理**：authStore 存在
+      9. **设计规范**：颜色/字体符合规范
+      10. **.env.example**：列出关键环境变量
+      11. **README.md**：说明如何启动
+      12. **可运行性**：package.json 脚本合理（dev, build, start）
+
+      FAIL 条件：缺关键文件、TypeScript 类型缺失、核心页面空壳、设计不规范。
+
+      输出验证报告。
+    timeout_ms: 1800000
+    output:
+      files:
+        - /workspace/lingbo/mvp/frontend/
+
+  # ============== Task 2: Backend Scaffold ==============
+  - id: backend
+    title: '灵播后端脚手架（FastAPI + SQLAlchemy + B 站 API）'
+    assigned_to: General
+    prompt: |
+      # 你的角色
+      你是「灵播」MVP 的后端架构师，专精 Python + FastAPI + 异步任务。
+
+      # 项目背景
+      灵播是 AI 内容运营智能体（B 端 SaaS）。MVP 阶段只做 B 站智能发布助手。
+      完整技术架构在 `/workspace/lingbo/02-architecture.md`。
+      请重点看：第 4 章核心模块设计、第 5 章账号管理、第 6 章 AI 模型接入、第 7 章 Agent 架构。
+
+      # 你的任务
+      在 `/workspace/lingbo/mvp/backend/` 下创建完整的 FastAPI 后端工程脚手架。
+
+      # 技术栈（严格遵守）
+      - Python 3.11+
+      - FastAPI 0.110+
+      - SQLAlchemy 2.0（async）
+      - Alembic（数据库迁移）
+      - asyncpg（PostgreSQL 异步驱动）
+      - Redis 5（缓存 + 任务队列）
+      - Celery（异步任务）
+      - Pydantic v2（数据验证）
+      - python-jose（JWT）
+      - passlib[bcrypt]（密码哈希）
+      - httpx（异步 HTTP 客户端）
+      - loguru（日志）
+      - pytest（测试）
+
+      # 必须创建的文件结构
+      ```
+      backend/
+      ├── pyproject.toml         # Poetry 项目配置
+      ├── requirements.txt       # pip 依赖
+      ├── .env.example
+      ├── alembic.ini
+      ├── Dockerfile
+      ├── README.md
+      ├── app/
+      │   ├── main.py            # FastAPI 入口
+      │   ├── config.py          # 配置（pydantic-settings）
+      │   ├── database.py        # SQLAlchemy 异步引擎
+      │   ├── redis_client.py    # Redis 客户端
+      │   ├── celery_app.py      # Celery 配置
+      │   ├── dependencies.py    # FastAPI 依赖注入
+      │   ├── api/
+      │   │   ├── v1/
+      │   │   │   ├── __init__.py
+      │   │   │   ├── auth.py        # 登录/注册/Token
+      │   │   │   ├── users.py       # 用户管理
+      │   │   │   ├── accounts.py    # 平台账号管理（含 B 站 OAuth）
+      │   │   │   ├── publish.py     # ⭐ 发布任务
+      │   │   │   ├── scripts.py     # AI 脚本生成
+      │   │   │   ├── videos.py      # AI 视频生成
+      │   │   │   ├── hotspot.py     # 热点雷达
+      │   │   │   ├── analytics.py   # 数据看板
+      │   │   │   └── billing.py     # 计费
+      │   │   └── deps.py            # 公共依赖
+      │   ├── models/                # SQLAlchemy 模型
+      │   │   ├── user.py
+      │   │   ├── account.py         # 平台账号
+      │   │   ├── publish.py         # 发布任务
+      │   │   ├── script.py
+      │   │   ├── video.py
+      │   │   └── base.py
+      │   ├── schemas/               # Pydantic schemas
+      │   │   ├── user.py
+      │   │   ├── account.py
+      │   │   ├── publish.py
+      │   │   └── ...
+      │   ├── services/              # 业务逻辑
+      │   │   ├── auth_service.py
+      │   │   ├── bilibili/          # B 站集成
+      │   │   │   ├── __init__.py
+      │   │   │   ├── oauth.py       # OAuth 2.0 流程
+      │   │   │   ├── client.py      # B 站 API 客户端
+      │   │   │   ├── uploader.py    # 视频上传
+      │   │   │   └── analytics.py   # 数据抓取
+      │   │   ├── ai/
+      │   │   │   ├── kling.py       # 可灵 API
+      │   │   │   ├── jimeng.py      # 即梦 API
+      │   │   │   ├── deepseek.py    # DeepSeek（脚本）
+      │   │   │   └── prompt.py      # Prompt 模板
+      │   │   ├── publish_service.py # 发布编排
+      │   │   └── hotspot_service.py
+      │   ├── tasks/                 # Celery 任务
+      │   │   ├── publish.py
+      │   │   ├── video.py
+      │   │   ├── script.py
+      │   │   └── analytics.py
+      │   ├── core/                  # 核心工具
+      │   │   ├── security.py        # 密码 + JWT
+      │   │   ├── encryption.py      # AES-256（账号密码加密）
+      │   │   ├── exceptions.py
+      │   │   └── logging.py
+      │   └── utils/
+      │       ├── time.py
+      │       └── validators.py
+      ├── alembic/
+      │   ├── env.py
+      │   └── versions/              # 迁移文件
+      └── tests/
+          ├── conftest.py
+          ├── test_auth.py
+          ├── test_publish.py
+          └── test_bilibili.py
+      ```
+
+      # 数据库设计（核心表）
+
+      ```python
+      # users
+      - id (UUID)
+      - email (unique)
+      - password_hash
+      - name
+      - company
+      - plan (free/pro/team/enterprise)
+      - is_active
+      - created_at, updated_at
+
+      # accounts（平台账号）
+      - id (UUID)
+      - user_id (FK)
+      - platform (bilibili/douyin/...)  # MVP 只用 bilibili
+      - account_name
+      - account_id (平台侧 ID)
+      - access_token (加密存储)
+      - refresh_token (加密)
+      - expires_at
+      - cookies (加密 JSON)
+      - status
+      - created_at, updated_at
+
+      # publish_tasks（发布任务）
+      - id (UUID)
+      - user_id (FK)
+      - video_id (FK, 可选)
+      - title, description, tags (JSON)
+      - target_accounts (JSON, 账号 ID 列表)
+      - schedule_at (排期时间)
+      - status (pending/scheduled/publishing/published/failed)
+      - publish_results (JSON, 每个平台的结果)
+      - error_message
+      - created_at, updated_at, published_at
+
+      # scripts（AI 脚本）
+      - id (UUID)
+      - user_id (FK)
+      - topic
+      - style (news/recommend/story/sales)
+      - content
+      - model (deepseek/gpt)
+      - tokens_used
+      - created_at
+
+      # videos（AI 视频）
+      - id (UUID)
+      - user_id (FK)
+      - script_id (FK, 可选)
+      - prompt
+      - model (kling/jimeng)
+      - video_url
+      - status
+      - cost
+      - created_at
+      ```
+
+      # B 站 OAuth 2.0 流程实现
+      在 `app/services/bilibili/oauth.py`：
+
+      ```python
+      # 1. /api/v1/accounts/bilibili/login → 生成 state，重定向到 B 站授权页
+      # 2. /api/v1/accounts/bilibili/callback → 用 code 换 access_token
+      # 3. 用 access_token 获取用户信息
+      # 4. 加密存储到 accounts 表
+      # 5. 提供 refresh_token 刷新逻辑
+      ```
+
+      B 站开放平台文档：https://openhome.bilibili.com/doc/4
+
+      # B 站 API 客户端
+      在 `app/services/bilibili/client.py`：
+      - get_user_info(access_token)
+      - upload_video(file_path, title, desc, tag, tid, ...)
+      - get_video_stats(bv_id)
+      - get_user_videos(mid, pn, ps)
+
+      # 视频上传（关键功能）
+      在 `app/services/bilibili/uploader.py`：
+      - 分片上传逻辑（按 B 站 API 要求）
+      - 进度跟踪
+      - 错误重试
+      - 同步任务到 Celery
+
+      # 发布服务核心
+      在 `app/services/publish_service.py`：
+      - create_publish_task(user_id, video_id, target_accounts, content, schedule_at)
+      - execute_publish(task_id)：调用各平台上传
+      - update_publish_status(task_id, platform, status, result)
+      - **强制要求：最后一步返回 status='awaiting_confirm'，用户在前端点确认后才真正发**
+
+      # AI 集成（简化版）
+      - app/services/ai/kling.py：可灵 API 客户端
+      - app/services/ai/deepseek.py：DeepSeek API 客户端
+      - app/services/ai/prompt.py：Prompt 模板管理
+
+      # Celery 任务
+      - tasks/publish.py：异步执行发布
+      - tasks/video.py：异步生成视频
+      - tasks/script.py：异步生成脚本
+      - tasks/analytics.py：定时抓取数据
+
+      # 配置
+      .env.example 必须包含：
+      ```
+      DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/lingbo
+      REDIS_URL=redis://localhost:6379/0
+      SECRET_KEY=your-secret-key
+      JWT_ALGORITHM=HS256
+      JWT_EXPIRE_MINUTES=10080
+      BILIBILI_APP_KEY=xxx
+      BILIBILI_APP_SECRET=xxx
+      BILIBILI_REDIRECT_URI=http://localhost:3000/callback/bilibili
+      KLING_API_KEY=xxx
+      DEEPSEEK_API_KEY=xxx
+      ENCRYPTION_KEY=xxx  # 用于账号密码加密
+      ```
+
+      # 安全要求
+      - 密码：bcrypt
+      - Token：JWT
+      - 账号 access_token：AES-256 加密存储
+      - 所有 API 走 HTTPS（生产）
+      - SQL 注入防护：用 SQLAlchemy 参数化查询
+
+      # 完成标准
+      - `pip install -r requirements.txt` 能成功（或者 poetry install）
+      - `uvicorn app.main:app --reload` 能启动
+      - `/docs` 页面有完整的 OpenAPI 文档
+      - 数据库迁移可执行（alembic upgrade head）
+      - 至少有 1 个通过的测试
+
+      # 注意事项
+      - 这是脚手架，关键路径要可工作
+      - B 站 OAuth 流程要真实可用
+      - 视频上传逻辑可以简化（前端传 URL，后端拉取），但接口要清晰
+      - AI API 调用可以先 mock，但接口签名要正确
+      - 数据库模型要完整
+    verified_by: Verifier
+    verify_prompt: |
+      独立验证 `/workspace/lingbo/mvp/backend/`：
+
+      1. **项目结构**：
+         - app/main.py 存在且能启动
+         - app/config.py 存在
+         - app/database.py 存在
+         - alembic 配置完整
+      2. **数据库模型**：
+         - User, Account, PublishTask, Script, Video 模型都存在
+         - 字段类型合理
+         - 关系（FK）正确
+      3. **API 路由**：
+         - /api/v1/auth（登录/注册）
+         - /api/v1/accounts（B 站 OAuth）
+         - /api/v1/publish（发布）
+         - 都有基本 CRUD
+      4. **B 站集成**：
+         - OAuth 流程完整
+         - 视频上传逻辑
+         - API 客户端
+      5. **AI 集成**：
+         - Kling / DeepSeek 客户端
+         - Prompt 模板
+      6. **任务队列**：
+         - Celery 配置
+         - 至少 3 个任务定义
+      7. **安全**：
+         - 密码哈希
+         - JWT
+         - 加密工具
+      8. **配置**：
+         - .env.example 完整
+         - 关键环境变量都有
+      9. **测试**：
+         - 至少 1 个 pytest 测试
+      10. **文档**：
+         - README.md 完整
+         - OpenAPI 自动生成
+      11. **可运行性**：
+         - requirements.txt / pyproject.toml 完整
+         - Dockerfile 存在
+
+      FAIL 条件：缺关键模块、数据库模型缺失、B 站 OAuth 流程不完整、安全实现业余。
+
+      输出验证报告。
+    timeout_ms: 1800000
+    output:
+      files:
+        - /workspace/lingbo/mvp/backend/
+
+  # ============== Task 3: DevOps ==============
+  - id: devops
+    title: '灵播 DevOps 脚手架（Docker + CI/CD + 部署脚本）'
+    assigned_to: General
+    prompt: |
+      # 你的角色
+      你是「灵播」MVP 的 DevOps 工程师，专精 Docker + 阿里云 + CI/CD。
+
+      # 你的任务
+      在 `/workspace/lingbo/mvp/deploy/` 下创建完整的 DevOps 工程文件。
+
+      # 必须创建的文件
+      ```
+      deploy/
+      ├── docker-compose.yml          # 本地开发环境
+      ├── docker-compose.prod.yml     # 生产环境
+      ├── .env.example
+      ├── README.md
+      ├── docker/
+      │   ├── frontend.Dockerfile     # Next.js
+      │   ├── backend.Dockerfile      # FastAPI
+      │   ├── celery-worker.Dockerfile
+      │   ├── celery-beat.Dockerfile
+      │   └── nginx.Dockerfile
+      ├── nginx/
+      │   ├── nginx.conf
+      │   └── conf.d/
+      │       └── default.conf
+      ├── k8s/                        # Kubernetes 部署
+      │   ├── namespace.yaml
+      │   ├── postgres.yaml
+      │   ├── redis.yaml
+      │   ├── backend.yaml
+      │   ├── frontend.yaml
+      │   ├── celery.yaml
+      │   ├── ingress.yaml
+      │   └── secrets.yaml.example
+      ├── terraform/                  # 阿里云 IaC
+      │   ├── main.tf
+      │   ├── variables.tf
+      │   ├── outputs.tf
+      │   └── README.md
+      ├── scripts/
+      │   ├── setup-dev.sh            # 本地环境初始化
+      │   ├── setup-prod.sh           # 生产环境初始化
+      │   ├── backup-db.sh            # 数据库备份
+      │   ├── restore-db.sh           # 数据库恢复
+      │   ├── deploy.sh               # 部署脚本
+      │   ├── rollback.sh             # 回滚脚本
+      │   └── health-check.sh         # 健康检查
+      ├── monitoring/
+      │   ├── prometheus.yml
+      │   ├── grafana-dashboard.json
+      │   └── alert-rules.yml
+      └── .github/
+          └── workflows/
+              ├── ci.yml              # CI（lint + test）
+              ├── cd.yml              # CD（部署）
+              └── pr-check.yml
+      ```
+
+      # docker-compose.yml（本地开发）
+      ```yaml
+      version: '3.8'
+      services:
+        postgres:
+          image: postgres:16-alpine
+          environment:
+            POSTGRES_USER: lingbo
+            POSTGRES_PASSWORD: devpass
+            POSTGRES_DB: lingbo
+          ports: ["5432:5432"]
+          volumes: [pgdata:/var/lib/postgresql/data]
+
+        redis:
+          image: redis:7-alpine
+          ports: ["6379:6379"]
+
+        backend:
+          build:
+            context: ../backend
+            dockerfile: ../deploy/docker/backend.Dockerfile
+          ports: ["8000:8000"]
+          environment:
+            DATABASE_URL: postgresql+asyncpg://lingbo:devpass@postgres:5432/lingbo
+            REDIS_URL: redis://redis:6379/0
+          depends_on: [postgres, redis]
+
+        celery-worker:
+          build:
+            context: ../backend
+            dockerfile: ../deploy/docker/celery-worker.Dockerfile
+          depends_on: [backend, redis]
+
+        frontend:
+          build:
+            context: ../frontend
+            dockerfile: ../deploy/docker/frontend.Dockerfile
+          ports: ["3000:3000"]
+          environment:
+            NEXT_PUBLIC_API_BASE: http://localhost:8000/api/v1
+          depends_on: [backend]
+
+        nginx:
+          image: nginx:alpine
+          ports: ["80:80"]
+          volumes:
+            - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+            - ./nginx/conf.d:/etc/nginx/conf.d
+          depends_on: [frontend, backend]
+      ```
+
+      # GitHub Actions CI
+      ci.yml 流程：
+      1. 触发：push 到 main，PR
+      2. jobs：
+         - lint-backend（ruff + mypy）
+         - test-backend（pytest）
+         - lint-frontend（eslint + tsc）
+         - build-frontend
+         - build-backend
+
+      # GitHub Actions CD
+      cd.yml 流程：
+      1. 触发：push 到 main，tag
+      2. jobs：
+         - build-and-push 镜像到阿里云 ACR
+         - SSH 到生产服务器拉取新镜像
+         - docker-compose up -d
+         - 健康检查
+         - 失败回滚
+
+      # Nginx 配置
+      - /api/v1/* → backend:8000
+      - /* → frontend:3000
+      - HTTPS（生产用 certbot）
+
+      # Terraform（阿里云）
+      - 1 个 ECS（2C4G，MVP 阶段）
+      - 1 个 RDS PostgreSQL
+      - 1 个 Redis
+      - 1 个 OSS bucket
+      - 1 个 SLB
+      - 1 个域名 + SSL 证书
+      - 总成本估算：< ¥3,000/月
+
+      # 部署脚本
+      deploy.sh：
+      ```bash
+      #!/bin/bash
+      set -e
+      echo "Deploying LingBo MVP..."
+      cd /opt/lingbo
+      git pull origin main
+      docker-compose -f docker-compose.prod.yml pull
+      docker-compose -f docker-compose.prod.yml up -d
+      ./scripts/health-check.sh
+      echo "Deploy done"
+      ```
+
+      # 健康检查
+      health-check.sh：
+      - 检查 backend /health
+      - 检查 frontend /
+      - 检查 celery worker 数量
+      - 检查数据库连接
+      - 失败时发告警
+
+      # README.md
+      - 完整的环境搭建指南（开发/生产）
+      - 部署流程
+      - 监控告警说明
+      - 灾难恢复流程
+      - 常见问题
+
+      # 完成标准
+      - `docker-compose up -d` 能启动完整本地环境
+      - 所有 Dockerfile 能成功 build
+      - GitHub Actions 配置文件语法正确
+      - Nginx 配置可工作
+      - 脚本有可执行权限和注释
+    verified_by: Verifier
+    verify_prompt: |
+      独立验证 `/workspace/lingbo/mvp/deploy/`：
+
+      1. **docker-compose.yml**：
+         - 包含 postgres, redis, backend, frontend, celery, nginx
+         - 端口映射正确
+         - 环境变量合理
+      2. **Dockerfile**：
+         - frontend.Dockerfile（多阶段构建）
+         - backend.Dockerfile
+         - celery-worker.Dockerfile
+         - 都能合理 build
+      3. **Nginx**：
+         - 配置文件合理
+         - 反向代理配置正确
+      4. **GitHub Actions**：
+         - CI 工作流（lint + test）
+         - CD 工作流（build + deploy）
+         - 触发条件合理
+      5. **部署脚本**：
+         - setup-dev.sh 可执行
+         - deploy.sh 完整
+         - health-check.sh 合理
+         - backup-db.sh 完整
+      6. **监控**：
+         - prometheus.yml 存在
+         - alert-rules.yml 存在
+         - grafana 仪表盘 JSON 存在
+      7. **Terraform**（如果时间允许）：
+         - 阿里云资源配置
+         - 变量定义
+      8. **README.md**：
+         - 完整的环境搭建步骤
+         - 部署流程
+         - 故障排查
+      9. **K8s 配置**（如果时间允许）：
+         - namespace, deployment, service
+         - ingress 配置
+
+      FAIL 条件：docker-compose 启动不起来、Dockerfile 语法错、CI/CD 配置不完整、关键脚本缺失。
+
+      输出验证报告。
+    timeout_ms: 1800000
+    output:
+      files:
+        - /workspace/lingbo/mvp/deploy/
+
+  # ============== Task 4: Project Docs ==============
+  - id: docs
+    title: '灵播 MVP 项目文档（README + Sprint + 账号清单）'
+    assigned_to: General
+    prompt: |
+      # 你的角色
+      你是「灵播」MVP 的技术文档工程师 + 实施 PM。
+
+      # 你的任务
+      在 `/workspace/lingbo/mvp/docs/` 下创建项目级别的文档。
+
+      # 必须创建的文档
+      ```
+      docs/
+      ├── README.md                  # 项目总览（开发者第一站）
+      ├── CONTRIBUTING.md            # 贡献指南
+      ├── ARCHITECTURE.md            # MVP 阶段技术架构（简化版，引用主架构）
+      ├── SPRINT-PLAN.md             # Sprint 1-5 详细任务拆解
+      ├── ONBOARDING.md              # 开发者上手指南
+      ├── ACCOUNT-SETUP.md           # ⭐ 账号开通清单（用户必读）
+      ├── API-INTEGRATION.md         # 第三方 API 集成指南
+      ├── DEPLOYMENT.md              # 部署运维手册
+      ├── MONITORING.md              # 监控告警说明
+      ├── FAQ.md                     # 常见问题
+      └── decisions/                 # 重要技术决策记录
+          ├── 001-tech-stack.md
+          ├── 002-bilibili-oauth.md
+          └── 003-ai-video-model.md
+      ```
+
+      # README.md（最重要）
+      内容：
+      - 项目简介（一句话定位 + 目标用户）
+      - 当前阶段（MVP Phase 1）
+      - 技术栈一览（表格）
+      - 目录结构图
+      - 快速开始（5 分钟本地启动）
+      - 核心功能列表
+      - 路线图
+      - 团队 & 联系方式
+      - 许可证
+      - 致谢
+
+      # SPRINT-PLAN.md
+      详细拆解 Sprint 1-5，每个 Sprint 含：
+      - 目标
+      - 任务清单（带 owner 建议）
+      - 验收标准
+      - 风险与依赖
+      - 估时
+
+      示例结构：
+      ```markdown
+      ## Sprint 1: 基础架构（Week 1-2）
+      ### 目标
+      完成项目脚手架 + 账号系统 + 基础 UI
+
+      ### 任务
+      - [ ] 后端 FastAPI 初始化（owner: 后端，16h）
+      - [ ] 数据库设计与迁移（owner: 后端，8h）
+      - [ ] 前端 Next.js 初始化（owner: 前端，12h）
+      - [ ] 用户注册/登录流程（owner: 全栈，12h）
+      ...
+      ```
+
+      # ACCOUNT-SETUP.md（最关键 - 用户必读）
+      这是给用户（老板/产品）看的清单，**清晰、按步骤、可执行**。
+
+      内容结构：
+      ```markdown
+      # 灵播 MVP - 账号开通清单
+
+      ## ⏰ 时间窗口
+      本周内完成。
+
+      ## 📋 总览
+      - 必备：5 项
+      - 可选：3 项
+      - 总耗时：约 2-3 个工作日
+      - 总预算：约 ¥3,000-5,000（首月，含充值）
+
+      ## 1. 域名注册 ⭐⭐⭐
+      - 推荐：阿里云 / 腾讯云
+      - 域名建议：lingbo.run / lingbo.ai / trylingbo.com
+      - 步骤：
+        1. 登录阿里云 → 域名注册
+        2. 查询 → 加入清单 → 付款
+        3. 实名认证
+        4. 提交 ICP 备案（7-20 天）
+      - 费用：¥50-200/年
+
+      ## 2. 公司主体
+      - 没注册：先注册公司（找代办，¥2,000-5,000，1-2 周）
+      - 已注册：准备营业执照扫描件
+      - 后续：所有账号申请都依赖这个
+
+      ## 3. ICP 备案
+      - 入口：阿里云 / 腾讯云备案系统
+      - 流程：提交主体信息 → 域名验证 → 管局审核（7-20 天）
+      - 需要：营业执照 + 法人身份证 + 域名
+
+      ## 4. B 站开放平台开发者 ⭐⭐⭐
+      - 入口：https://openhome.bilibili.com
+      - 流程：
+        1. 注册账号（用公司邮箱）
+        2. 主体认证（提交营业执照）
+        3. 创建应用（网站应用）
+        4. 申请 OAuth 权限（视频投稿、用户信息）
+        5. 拿到 App Key + App Secret
+      - 时间：3-5 工作日
+      - 备注：必须用公司主体，个人开发者权限受限
+
+      ## 5. 可灵 AI API 账号 ⭐⭐
+      - 入口：https://klingai.kuaishou.com
+      - 流程：注册 → 企业认证 → 申请 API → 创建 API Key → 充值（建议先充 ¥500）
+      - 时间：1-2 工作日
+
+      ## 6. DeepSeek API 账号（可选）
+      - 入口：https://platform.deepseek.com
+      - 流程：注册 → 充值 ¥100 → 创建 API Key
+      - 时间：1 小时
+
+      ## 7. 阿里云账号 ⭐⭐
+      - 入口：https://www.aliyun.com
+      - 流程：注册 → 企业实名 → 开通 ECS/RDS/OSS/Redis
+      - 时间：1 工作日
+
+      ## 8. 短信服务（可选）
+      - 推荐：阿里云短信 / 腾讯云短信
+      - 用途：注册验证码、告警通知
+      - 费用：约 ¥0.04/条
+
+      ## ✅ 全部完成后
+      把以下信息汇总给技术团队：
+      - 域名 + DNS 解析
+      - B 站 App Key + App Secret
+      - 可灵 API Key
+      - DeepSeek API Key
+      - 阿里云 AccessKey
+      - 短信签名 + 模板
+
+      ## ⚠️ 风险提示
+      - B 站开发者认证最容易卡（资料不全会被打回）
+      - ICP 备案必须等公司注册完成
+      - 可灵 API 充值后不退，建议先小金额测试
+      ```
+
+      # ONBOARDING.md
+      面向新加入开发者：
+      - 环境要求（Node 18+, Python 3.11+, Docker）
+      - 本地启动 5 步走
+      - 代码规范
+      - Git workflow
+      - 测试规范
+      - 调试技巧
+
+      # decisions/ 目录
+      每个决策文件含：
+      - 背景
+      - 选项对比
+      - 决策
+      - 影响
+      - 替代方案
+
+      # 完成标准
+      - 文档清晰可读
+      - 步骤可执行
+      - 链接和代码示例都正确
+      - 中文为主，技术术语保留英文
+    verified_by: Verifier
+    verify_prompt: |
+      独立验证 `/workspace/lingbo/mvp/docs/`：
+
+      1. **README.md**：
+         - 项目简介清晰
+         - 技术栈列表完整
+         - 快速开始步骤可执行
+         - 目录结构正确
+      2. **ACCOUNT-SETUP.md**：
+         - 账号清单完整（5+ 项）
+         - 步骤清晰可执行
+         - 时间估算合理
+         - 风险提示完整
+      3. **SPRINT-PLAN.md**：
+         - 5 个 Sprint 都定义
+         - 每个 Sprint 有目标、任务、验收
+         - 任务粒度合理
+      4. **ONBOARDING.md**：
+         - 环境要求明确
+         - 启动步骤完整
+      5. **ARCHITECTURE.md**：
+         - MVP 阶段架构图
+         - 与完整架构的关系清晰
+      6. **decisions/**：
+         - 至少 3 个决策文件
+         - 每个都有：背景、选项、决策、影响
+
+      FAIL 条件：账号清单不可执行、步骤缺失、链接错误、文档结构混乱。
+
+      输出验证报告。
+    timeout_ms: 1800000
+    output:
+      files:
+        - /workspace/lingbo/mvp/docs/

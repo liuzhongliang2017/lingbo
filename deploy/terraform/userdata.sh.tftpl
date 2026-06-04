@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# =============================================================================
+# LingBo ECS bootstrap — runs once at instance launch
+# =============================================================================
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+# --- Base packages ---------------------------------------------------------
+apt-get update -y
+apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    wget \
+    git \
+    jq \
+    htop \
+    ufw \
+    fail2ban \
+    rsync \
+    logrotate \
+    unattended-upgrades
+
+# --- Time sync (China NTP) -------------------------------------------------
+apt-get install -y --no-install-recommends chrony
+sed -i 's/^pool .*/pool ntp.aliyun.com iburst/' /etc/chrony/chrony.conf || true
+systemctl enable --now chrony
+
+# --- Docker ----------------------------------------------------------------
+if ! command -v docker >/dev/null 2>&1; then
+    curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+    sh /tmp/get-docker.sh
+fi
+systemctl enable --now docker
+
+# --- docker compose plugin (v2) -------------------------------------------
+if ! docker compose version >/dev/null 2>&1; then
+    apt-get install -y docker-compose-plugin || true
+fi
+
+# --- Firewall --------------------------------------------------------------
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow ssh
+ufw allow http
+ufw allow https
+ufw --force enable
+
+# --- Aliyun monitoring agent (CloudMonitor) -------------------------------
+wget -q -O - https://cms-agent-${region}.oss-${region}-internal.aliyuncs.com/cms-agent/install.sh \
+    | bash || true
+
+# --- LingBo deploy dir -----------------------------------------------------
+mkdir -p /opt/lingbo /var/log/lingbo
+chown -R ubuntu:ubuntu /opt/lingbo /var/log/lingbo || true
+
+# --- Auto security updates -------------------------------------------------
+dpkg-reconfigure -f noninteractive unattended-upgrades || true
+
+echo "lingbo bootstrap done at $(date -u +%FT%TZ)" > /var/log/lingbo/bootstrap.log
